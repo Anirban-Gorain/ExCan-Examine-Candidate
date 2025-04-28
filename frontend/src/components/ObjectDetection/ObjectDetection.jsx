@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import * as cocoSsd from "@tensorflow-models/coco-ssd";
 import "@tensorflow/tfjs";
 
-const movementThreshold = 15;
+const movementThreshold = 50;
 const prohibitedElectronicObjects = [
   "cell phone",
   "laptop",
@@ -11,15 +11,11 @@ const prohibitedElectronicObjects = [
   "keyboard",
   "mouse",
 ];
-let shouldDetectProhibitedObjects = true;
-let shouldCountPerson = true;
-let shouldDetectMovement = true;
 
 const useObjectDetection = (videoRef) => {
   const modelRef = useRef(null);
   const previousBoxRef = useRef(null);
 
-  // Error handling state
   const [error, setError] = useState({
     hasError: false,
     errorMessage: "",
@@ -31,58 +27,81 @@ const useObjectDetection = (videoRef) => {
   const [prohibitedObjectsDetected, setProhibitedObjectsDetected] = useState(
     []
   );
-  const [isPersonMovingTooMuch, setIsPersonMovingTooMuch] = useState(false);
 
-  // Ref to track if detection has started
+  // const [isPersonMovingTooMuch, setIsPersonMovingTooMuch] = useState(false);
+
   const isDetectionStarted = useRef(false);
 
-  // Load the model
-  useEffect(() => {
-    const loadModel = async () => {
-      try {
-        modelRef.current = await cocoSsd.load();
-        console.log("✅ Model loaded!");
-      } catch (error) {
-        console.error("❌ Error loading model:", error);
-        setError({
-          hasError: true,
-          errorMessage: "Error loading the detection model.",
-          errorObject: error,
-        });
-      }
-    };
+  // Control flags
+  const shouldDetectProhibitedObjects = useRef(true);
+  const shouldCountPerson = useRef(true);
+  const shouldDetectMovement = useRef(true);
 
-    loadModel();
-  }, []);
+  // Model loading state
+  const [isModelLoading, setIsModelLoading] = useState(false);
 
-  // Start method to trigger the detection process
-  const start = () => {
-    if (!videoRef.current || !modelRef.current) {
+  // Load model function
+  const loadModel = async () => {
+    setIsModelLoading(true);
+    try {
+      modelRef.current = await cocoSsd.load();
+      setIsModelLoading(false);
+
+      console.log("✅ Model loaded!");
+    } catch (error) {
+      console.error("❌ Error loading model:", error);
       setError({
         hasError: true,
-        errorMessage: "Model or video reference is missing.",
+        errorMessage: "Error loading the detection model.",
+        errorObject: error,
+      });
+    }
+  };
+
+  // Start method
+  const start = async () => {
+    if (!videoRef.current) {
+      setError({
+        hasError: true,
+        errorMessage: "Video reference is missing.",
         errorObject: null,
       });
-      return;
+      return false;
     }
 
-    if (isDetectionStarted.current) return; // Prevent starting detection multiple times
+    if (!modelRef.current) {
+      console.log("⚡ Model not loaded yet. Loading now...");
+      await loadModel();
+    }
+
+    if (!modelRef.current) {
+      console.error("❌ Failed to load model. Cannot start detection.");
+      return false;
+    }
+
+    if (isDetectionStarted.current) {
+      console.log("🚀 Detection already started.");
+      return true;
+    }
 
     isDetectionStarted.current = true;
     console.log("✅ Detection started!");
     detectFrame();
+    return true;
   };
 
-  // Stop method to stop the detection process
+  // Stop method
   const stop = () => {
     isDetectionStarted.current = false;
-    console.log("❌ Detection stopped!");
+    console.log("🛑 Detection stopped!");
   };
 
-  // Detect frame continuously
+  // Continuous detection
   const detectFrame = async () => {
-    if (!videoRef.current || !modelRef.current || !isDetectionStarted.current)
+    if (!videoRef.current || !modelRef.current || !isDetectionStarted.current) {
+      console.log("⚠️ Missing video/model or detection stopped.");
       return;
+    }
 
     try {
       const predictions = await modelRef.current.detect(videoRef.current);
@@ -99,10 +118,9 @@ const useObjectDetection = (videoRef) => {
     requestAnimationFrame(detectFrame);
   };
 
-  // Process predictions from the detection model
+  // Process model predictions
   const processPredictions = (predictions) => {
     let detectedProhibited = [];
-
     let count = 0;
     let personBox = null;
 
@@ -110,7 +128,6 @@ const useObjectDetection = (videoRef) => {
       if (pred.class === "person" && pred.score > 0.6) {
         count++;
         personBox = pred.bbox;
-        console.log("Detected person:", pred);
       }
 
       if (prohibitedElectronicObjects.includes(pred.class)) {
@@ -118,79 +135,69 @@ const useObjectDetection = (videoRef) => {
       }
     });
 
-    console.log(count);
+    setPersonCount(count);
 
-    setPersonCount(() => count);
-
-    if (shouldCountPerson && (count === 0 || count > 1)) {
-      shouldCountPerson = false;
-
+    if (shouldCountPerson.current && (count === 0 || count > 1)) {
+      shouldCountPerson.current = false;
       setWarningCount((prev) => prev + 1);
-
       setTimeout(() => {
-        shouldCountPerson = true;
-      }, 5000);
-
-      return;
+        shouldCountPerson.current = true;
+      }, 3000);
     }
 
-    if (shouldDetectProhibitedObjects && detectedProhibited.length > 0) {
-      shouldDetectProhibitedObjects = false;
-
+    if (
+      shouldDetectProhibitedObjects.current &&
+      detectedProhibited.length > 0
+    ) {
+      shouldDetectProhibitedObjects.current = false;
       setProhibitedObjectsDetected((prev) => [
         ...prev,
         ...new Set(detectedProhibited),
       ]);
-
       setWarningCount((prev) => prev + 1);
 
       setTimeout(() => {
-        shouldDetectProhibitedObjects = true;
-      }, 5000);
-
-      detectedProhibited = [];
-
-      return;
+        shouldDetectProhibitedObjects.current = true;
+      }, 500);
     }
 
-    if (shouldDetectMovement && personBox) {
-      const [x, y] = personBox;
-      detectTooMuchMovement([x, y]);
-    }
+    // if (shouldDetectMovement.current && personBox) {
+    //   const [x, y] = personBox;
+    //   detectTooMuchMovement([x, y]);
+    // }
   };
 
-  const detectTooMuchMovement = (currentBox) => {
-    if (previousBoxRef.current && currentBox) {
-      const dx = currentBox[0] - previousBoxRef.current[0];
-      const dy = currentBox[1] - previousBoxRef.current[1];
-      const distance = Math.sqrt(dx * dx + dy * dy);
+  // const detectTooMuchMovement = (currentBox) => {
+  //   if (previousBoxRef.current && currentBox) {
+  //     const dx = currentBox[0] - previousBoxRef.current[0];
+  //     const dy = currentBox[1] - previousBoxRef.current[1];
+  //     const distance = Math.sqrt(dx * dx + dy * dy);
 
-      if (distance > movementThreshold) {
-        shouldDetectMovement = false;
+  //     if (distance > movementThreshold) {
+  //       shouldDetectMovement.current = false;
+  //       setIsPersonMovingTooMuch(true);
+  //       setWarningCount((prev) => prev + 1);
 
-        setIsPersonMovingTooMuch(true);
-        setWarningCount((prev) => prev + 1);
+  //       setTimeout(() => {
+  //         shouldDetectMovement.current = true;
+  //         setIsPersonMovingTooMuch(false);
+  //       }, 5000);
+  //     }
+  // }
 
-        setTimeout(() => {
-          shouldDetectMovement = true;
-          setIsPersonMovingTooMuch(false);
-        }, 5000);
-      }
-    }
-
-    if (currentBox) {
-      previousBoxRef.current = currentBox;
-    }
-  };
+  //   if (currentBox) {
+  //     previousBoxRef.current = currentBox;
+  //   }
+  // };
 
   return [
     personCount,
     prohibitedObjectsDetected,
-    isPersonMovingTooMuch,
     warningCount,
-    error, // Expose error state
-    start, // Expose the start method
-    stop, // Expose the stop method
+    error,
+    start,
+    stop,
+    isModelLoading,
   ];
 };
 

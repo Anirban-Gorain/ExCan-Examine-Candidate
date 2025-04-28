@@ -20,9 +20,15 @@ export const mediaSlice = createSlice({
 
       state.videoStream = action.payload;
     },
+
+    resetAudioAndVideoStream: (state) => {
+      state.audioStream = null;
+      state.videoStream = null;
+    },
   },
 });
 
-export const { setAudioStream, setVideoStream } = mediaSlice.actions;
+export const { setAudioStream, setVideoStream, resetAudioAndVideoStream } =
+  mediaSlice.actions;
 
 export default mediaSlice.reducer;

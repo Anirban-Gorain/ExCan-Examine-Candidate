@@ -96,6 +96,7 @@ export default function NewInterview() {
       "https://api.mistral.ai/v1/chat/completions",
       {
         model: "mistral-tiny",
+
         messages: [
           { role: "system", content: "You are an AI interviewer." },
           {
@@ -107,7 +108,7 @@ export default function NewInterview() {
       },
       {
         headers: {
-          Authorization: "Bearer tSVtlD40nalC1iawzgfUxpw40vTRwEba",
+          Authorization: "Bearer Z660GkJcrxyFJBT8uGV8jqLqZExMzk5g",
           "Content-Type": "application/json",
         },
       }
