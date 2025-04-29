@@ -2,9 +2,10 @@ import React from "react";
 import { Button } from "@mui/material";
 import { useNavigate } from "react-router-dom";
 
-export const ResultCard = ({ title, exp, date }) => {
+export const ResultCard = ({ title, exp, date, interviewId }) => {
   const navigate = useNavigate();
-  const navigateToDetails = (id) => navigate(`/interview/${id}`);
+  const navigateToDetails = (interviewId) =>
+    navigate(`/interview/${interviewId}`);
 
   return (
     <div className="bg-slate-50 rounded w-full basis-[280px] flex-grow flex flex-col p-5 gap-y-1 border">
@@ -13,7 +14,7 @@ export const ResultCard = ({ title, exp, date }) => {
       <h3 className="text-xs font-bold text-gray-500">Taken at - {date}</h3>
 
       <div className="space-x-2 mt-5">
-        <Button
+        {/* <Button
           sx={{
             backgroundColor: "#5bc136",
             color: "#ffff",
@@ -24,9 +25,9 @@ export const ResultCard = ({ title, exp, date }) => {
           }}
         >
           Start
-        </Button>
+        </Button> */}
         <Button
-          onClick={() => navigateToDetails("123")}
+          onClick={() => navigateToDetails(interviewId)}
           sx={{
             color: "#5bc136",
             borderColor: "#5bc136",

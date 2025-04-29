@@ -1,4 +1,5 @@
 import { createSlice } from "@reduxjs/toolkit";
+import { log } from "@tensorflow/tfjs";
 
 const initialState = {
   questions: null,
@@ -21,6 +22,8 @@ export const questionsAnswersAndInterviewInfo = createSlice({
     },
 
     setInterviewParameters: (state, action) => {
+      console.log(action.payload);
+
       const { jobRole, skills, experience } = action.payload;
       state.jobRole = jobRole;
       state.skills = skills;

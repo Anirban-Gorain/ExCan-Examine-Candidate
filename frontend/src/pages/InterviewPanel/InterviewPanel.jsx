@@ -12,6 +12,8 @@ import {
 } from "../../Redux/Slices/questionsAnswersAndInterviewInfo";
 import { resetAudioAndVideoStream } from "../../Redux/Slices/media";
 import { evaluateAnswers } from "../../components/EndInterviewPopUp/processingAnsUtils";
+import api from "../../utils/api";
+import { log } from "@tensorflow/tfjs";
 
 const InterviewPanel = () => {
   const [questionIndex, setQuestionIndex] = useState(0);
@@ -19,6 +21,7 @@ const InterviewPanel = () => {
   const [spokenAns, setSpokenAns] = useState("Start speaking...");
   const [isStartAnsweringEnabled, setIsStartAnsweringEnabled] = useState(true);
   const { videoStream } = useSelector((state) => state.media);
+
   const videoRef = useRef(null);
   const [
     personCount,
@@ -35,7 +38,7 @@ const InterviewPanel = () => {
     isSaving: false,
   });
   const timeRef = useRef(0);
-  const { questions, answers } = useSelector(
+  const { questions, answers, skills, jobRole, experience } = useSelector(
     (state) => state.questionsAnswersAndInterviewInfo
   );
   const dispatch = useDispatch();
@@ -57,7 +60,9 @@ const InterviewPanel = () => {
   };
 
   const pushAnswer = () => {
-    const newAnswerSet = [...answers, spokenAns];
+    const temp =
+      spokenAns === "Start speaking..." ? "User did not answer" : spokenAns;
+    const newAnswerSet = [...answers, temp];
     dispatch(setAnswers(newAnswerSet));
     console.log("Ans is added");
   };
@@ -67,6 +72,7 @@ const InterviewPanel = () => {
     grantSpeechRecognition.endSR();
     // Small delay to allow final speech recognition result to come
     pushAnswer();
+
     setIsInterviewEnded((prev) => ({
       isEnded: true,
       reason: "success",
@@ -216,15 +222,29 @@ const InterviewPanel = () => {
         })
         .join("\n\n");
 
-      resetPanel();
-
       // Now call evaluate after preparing the string
       evaluateNow(questionAnsSet);
     } else return;
 
     async function evaluateNow(finalQuestionAnsSet) {
       const result = await evaluateAnswers(finalQuestionAnsSet);
-      console.log(result);
+
+      const objectPrep = {
+        role: jobRole,
+        skills: skills?.split(", "),
+        experience: experience,
+        data: result,
+      };
+
+      resetPanel();
+
+      setIsInterviewEnded((prev) => ({
+        isEnded: true,
+        reason: "success",
+        isSaving: false,
+      }));
+
+      await api.post("/interview/create", objectPrep);
     }
   }, [answers]);
 

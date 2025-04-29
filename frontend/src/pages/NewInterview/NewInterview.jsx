@@ -145,9 +145,9 @@ export default function NewInterview() {
 
       const questions = await fetchInterviewQuestions();
 
-      console.log(questions);
-
       const { jobRole, skills, experience } = formState;
+
+      console.log(jobRole, skills, experience);
 
       dispatch(setInterviewParameters({ jobRole, skills, experience }));
       dispatch(setQuestions(questions));

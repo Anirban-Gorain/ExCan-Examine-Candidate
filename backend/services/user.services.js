@@ -13,6 +13,8 @@ const findUserByMail = async (email) => {
 
 const findUserByUserId = async (userId) => {
   const user = await User.findById(userId);
+
+  user.password = undefined;
   return user;
 };
 

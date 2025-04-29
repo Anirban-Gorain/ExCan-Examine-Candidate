@@ -6,8 +6,21 @@ import { FaLongArrowAltRight } from "react-icons/fa";
 import { FaRegCopy } from "react-icons/fa";
 import { SiTestcafe } from "react-icons/si";
 import { MdSelfImprovement } from "react-icons/md";
+import { useNavigate } from "react-router-dom";
 
 function Home() {
+  const navigate = useNavigate();
+
+  const handleGettingStarted = () => {
+    const token = localStorage.getItem("token");
+
+    if (token) {
+      navigate("/interview/new");
+    } else {
+      navigate("/login-in");
+    }
+  };
+
   return (
     <>
       <NavigationBar />
@@ -24,6 +37,7 @@ function Home() {
 
           <div className="flex justify-center space-x-4">
             <Button
+              onClick={handleGettingStarted}
               variant="outlined"
               endIcon={<FaLongArrowAltRight />}
               sx={{

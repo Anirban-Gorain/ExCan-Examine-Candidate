@@ -1,30 +1,47 @@
 import React, { useState } from "react";
 import TextField from "@mui/material/TextField";
 import Button from "@mui/material/Button";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
+import { useDispatch, useSelector } from "react-redux";
+import { loginUser } from "../../Redux/Slices/auth"; // adjust the path if needed
 
-export const LoginForm = () => {
+export function LoginForm() {
   const [passVisibility, setPassVisibility] = useState(false);
-  const iconStyles = {
-    cursor: "pointer",
-  };
-  const toggleVisibility = () => setPassVisibility((prev) => !prev);
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const { loading, error } = useSelector((state) => state.auth);
 
   const {
     register,
     handleSubmit,
     formState: { errors },
   } = useForm();
-  const onSubmit = (inputData) => console.log(inputData);
+
+  const toggleVisibility = () => setPassVisibility((prev) => !prev);
+
+  const onSubmit = async (inputData) => {
+    try {
+      const response = await dispatch(loginUser(inputData)).unwrap();
+      console.log("Login successful:", response);
+      navigate("/"); // redirect after successful login
+    } catch (err) {
+      console.error("Login failed:", err);
+    }
+  };
+
   const { email: emailError, password: passwordError } = errors;
 
+  const iconStyles = {
+    cursor: "pointer",
+  };
+
   return (
-    <div className="w-full">
+    <form onSubmit={handleSubmit(onSubmit)} className="w-full">
       <div className="w-full mb-8">
-        <div className="font-bold mb-3 text-sm ">Email</div>
+        <div className="font-bold mb-3 text-sm">Email</div>
         <TextField
           {...register("email", {
             required: "Email field can not be empty",
@@ -34,12 +51,10 @@ export const LoginForm = () => {
             },
           })}
           fullWidth
-          sx={{}}
           id="email"
           label="Email"
           variant="outlined"
         />
-
         <div>
           <span className="text-red-700 font-bold text-xs">
             {emailError && emailError.message}
@@ -57,7 +72,7 @@ export const LoginForm = () => {
             },
             minLength: {
               value: 8,
-              message: "Password length must be grater than 8",
+              message: "Password length must be greater than 8",
             },
             maxLength: {
               value: 15,
@@ -82,7 +97,6 @@ export const LoginForm = () => {
           label="Password"
           variant="outlined"
         />
-
         <div>
           <span className="text-red-700 font-bold text-xs">
             {passwordError && passwordError.message}
@@ -90,9 +104,16 @@ export const LoginForm = () => {
         </div>
       </div>
 
+      {error && (
+        <div className="text-red-600 text-center mb-4 font-bold text-sm">
+          {error.message || "Something went wrong"}
+        </div>
+      )}
+
       <div className="w-full mb-8">
         <Button
-          onClick={handleSubmit(onSubmit)}
+          type="submit"
+          disabled={loading}
           sx={{
             width: "100%",
             backgroundColor: "#5bc136",
@@ -100,20 +121,23 @@ export const LoginForm = () => {
             borderColor: "#5bc136",
             paddingBottom: "10px",
             paddingTop: "10px",
+            ":disabled": {
+              backgroundColor: "#c7e4b4",
+            },
           }}
         >
-          Log in
+          {loading ? "Logging in..." : "Log in"}
         </Button>
       </div>
 
       <div className="w-full mb-8">
         <span className="text-center w-full block">
-          Don't have an account{" "}
+          Don't have an account?{" "}
           <Link to="/account/sign-up" className="underline text-blue-600">
             Sign-up
           </Link>
         </span>
       </div>
-    </div>
+    </form>
   );
-};
+}

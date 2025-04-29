@@ -2,14 +2,23 @@ import React, { useState } from "react";
 import TextField from "@mui/material/TextField";
 import Button from "@mui/material/Button";
 import { Link } from "react-router-dom";
+import { useDispatch, useSelector } from "react-redux";
+import { registerUser } from "../../Redux/Slices/auth";
 import { useForm } from "react-hook-form";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
+import { useNavigate } from "react-router-dom";
 
 export const SignUpForm = () => {
   const [passVisibility, setPassVisibility] = useState(false);
   const [cnfPassVisibility, setCnfPassVisibility] = useState(false);
   const toggleVisibility = (callback) => callback((prev) => !prev);
+  const [isError, setIsError] = useState(null);
+
+  const dispatch = useDispatch();
+  const { loading, error } = useSelector((state) => state.auth);
+  const navigate = useNavigate();
+
   const iconStyles = {
     cursor: "pointer",
   };
@@ -20,7 +29,24 @@ export const SignUpForm = () => {
     formState: { errors },
     watch,
   } = useForm();
-  const onSubmit = (inputData) => console.log(inputData);
+
+  const onSubmit = async (inputData) => {
+    const { userName, email, password } = inputData;
+
+    const data = {
+      userName,
+      email,
+      password,
+    };
+
+    try {
+      await dispatch(registerUser(data)).unwrap();
+      navigate("/");
+    } catch (error) {
+      setIsError(error.message || "Something went wrong!");
+    }
+  };
+
   const {
     userName: userNameError,
     email: emailError,
@@ -46,7 +72,7 @@ export const SignUpForm = () => {
             },
             minLength: {
               value: 10,
-              message: "Full name must be grater than 10 letters",
+              message: "Full name must be greater than 10 letters",
             },
           })}
           fullWidth
@@ -54,7 +80,6 @@ export const SignUpForm = () => {
           label="Full name"
           variant="outlined"
         />
-
         <div>
           <span className="text-red-700 font-bold text-xs">
             {userNameError && userNameError.message}
@@ -77,7 +102,6 @@ export const SignUpForm = () => {
           label="Email"
           variant="outlined"
         />
-
         <div>
           <span className="text-red-700 font-bold text-xs">
             {emailError && emailError.message}
@@ -95,7 +119,7 @@ export const SignUpForm = () => {
             },
             minLength: {
               value: 8,
-              message: "Password length must be grater than 8",
+              message: "Password length must be greater than 8",
             },
             maxLength: {
               value: 15,
@@ -104,7 +128,7 @@ export const SignUpForm = () => {
             pattern: {
               value: /(?=.*[A-Z])(?=.*[a-z])(?=.*[\W_])/,
               message:
-                "Password must contain uppercase, lowercase, special characters and numbers",
+                "Password must contain uppercase, lowercase, special characters, and numbers",
             },
           })}
           fullWidth
@@ -126,7 +150,6 @@ export const SignUpForm = () => {
           label="Password"
           variant="outlined"
         />
-
         <div>
           <span className="text-red-700 font-bold text-xs">
             {passwordError && passwordError.message}
@@ -135,17 +158,17 @@ export const SignUpForm = () => {
       </div>
 
       <div className="w-full mb-8">
-        <div className="font-bold mb-3 text-sm ">Conform password</div>
+        <div className="font-bold mb-3 text-sm ">Confirm password</div>
         <TextField
           {...register("conformPassword", {
             required: {
               value: true,
-              message: "Conform password can not be empty",
+              message: "Confirm password cannot be empty",
             },
             validate: {
               passAndCnfPassEquality: (cnfPass) =>
-                cnfPass == watch("password") ||
-                "Password and Conform password are not same",
+                cnfPass === watch("password") ||
+                "Password and Confirm password are not the same",
             },
           })}
           type={cnfPassVisibility ? "text" : "password"}
@@ -164,16 +187,21 @@ export const SignUpForm = () => {
           }}
           fullWidth
           id="conformPassword"
-          label="Conform password"
+          label="Confirm password"
           variant="outlined"
         />
-
         <div>
           <span className="text-red-700 font-bold text-xs">
             {conformPasswordError && conformPasswordError.message}
           </span>
         </div>
       </div>
+
+      {isError && (
+        <div className="w-full mb-2 text-center text-red-700 font-bold text-xs">
+          {isError}
+        </div>
+      )}
 
       <div className="w-full mb-8">
         <Button
@@ -186,8 +214,9 @@ export const SignUpForm = () => {
             paddingBottom: "10px",
             paddingTop: "10px",
           }}
+          disabled={loading}
         >
-          Sign up
+          {loading ? "Registering..." : "Register"}
         </Button>
       </div>
 

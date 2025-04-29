@@ -1,4 +1,8 @@
-const { createAUser, findUserByMail } = require("../services/user.services");
+const {
+  createAUser,
+  findUserByMail,
+  findUserByUserId,
+} = require("../services/user.services");
 const { hashPassword, comparePassword } = require("../config/hashing.password");
 const { getTokenUsingUserID } = require("../config/jwt.auth");
 
@@ -13,9 +17,9 @@ const registerController = async (req, res) => {
     // Check if user already exists
     const existingUser = await findUserByMail(email);
     if (existingUser) {
-      return res
-        .status(400)
-        .json({ message: "Email already registered. Please login." });
+      return res.status(400).json({
+        message: "Account already exists with this email. Please login.",
+      });
     }
 
     // Hash the password
@@ -36,7 +40,7 @@ const registerController = async (req, res) => {
       message: "Registration successful!",
       user: {
         id: newUser._id,
-        name: newUser.name,
+        name: newUser.userName,
         email: newUser.email,
       },
       token,
@@ -95,7 +99,23 @@ const loginController = async (req, res) => {
   }
 };
 
+const getCurrentUser = async (req, res) => {
+  try {
+    const user = await findUserByUserId(req.user.id);
+    console.log("Current user ID:", req.user.id); // Log the user ID
+
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    res.status(200).json({ user });
+  } catch (error) {
+    res.status(500).json({ message: "Server error" });
+  }
+};
+
 module.exports = {
   registerController,
   loginController,
+  getCurrentUser,
 };
