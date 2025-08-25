@@ -1,0 +1,7 @@
+Pending tasks to be done --
+    1. Logout button
+    2. Protected routes
+    3. Dashboard cars --> Role, Exp, Date already there but Skills to be added
+    4. Add a check to only works on chrome browser
+    5. After interview is done close the streams
+    6. Production level malpractice detection --> This one is hard so many things have to learn mainly the python eco system.

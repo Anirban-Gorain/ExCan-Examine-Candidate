@@ -2,12 +2,12 @@ import React, { useState, useEffect } from "react";
 import { RxHamburgerMenu } from "react-icons/rx";
 import { useSelector, useDispatch } from "react-redux";
 import { Link } from "react-router-dom";
-import { getCurrentUser } from "../../Redux/Slices/auth"; // import properly
+import { getCurrentUser } from "../../Redux/Slices/auth";
 
 const NavigationBar = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const dispatch = useDispatch();
-  const user = useSelector((state) => state.auth.user); // you used state.auth, so slice name must be auth
+  const user = useSelector((state) => state.auth.user);
 
   const menuToggle = () => setIsMenuOpen((prev) => !prev);
 
@@ -47,12 +47,14 @@ const NavigationBar = () => {
           isMenuOpen ? "hidden" : "flex flex-col"
         } sm:flex-row mt-4 sm:mt-0 space-y-2 sm:space-y-0 sm:items-center sm:space-x-4 px-1 sm:px-0`}
       >
-        <Link
-          to="/interview/new"
-          className="hover:text-mainGreen transition duration-[.2] font-bold"
-        >
-          Start
-        </Link>
+        {user && (
+          <Link
+            to="/interview/new"
+            className="hover:text-mainGreen transition duration-[.2] font-bold"
+          >
+            Start
+          </Link>
+        )}
 
         {user && (
           <Link

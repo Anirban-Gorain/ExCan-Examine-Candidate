@@ -17,7 +17,7 @@ function Home() {
     if (token) {
       navigate("/interview/new");
     } else {
-      navigate("/login-in");
+      navigate("/account/log-in");
     }
   };
 
@@ -50,7 +50,7 @@ function Home() {
             >
               Get started
             </Button>
-            <Button
+            {/* <Button
               variant="outlined"
               sx={{
                 color: "#5bc136",
@@ -60,7 +60,7 @@ function Home() {
               }}
             >
               Direction
-            </Button>
+            </Button> */}
           </div>
         </div>
       </div>
